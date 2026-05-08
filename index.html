@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>个人简介</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #00d4ff; --secondary: #7b2ff7; --accent: #ff2d95;
+            --bg: #0a0e1a; --card-bg: rgba(255,255,255,0.04);
+            --text: #e0e8f0; --text-dim: rgba(255,255,255,0.5);
+            --glow-cyan: 0 0 20px rgba(0,212,255,0.3);
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'PingFang SC','Microsoft YaHei',-apple-system,BlinkMacSystemFont,sans-serif;
+            background: var(--bg); color: var(--text); min-height: 100vh;
+            overflow-x: hidden; line-height: 1.6;
+        }
+        #particles-canvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+        .grid-overlay { position:fixed; top:0; left:0; width:100%; height:100%; z-index:1; pointer-events:none; background-image:linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px); background-size:60px 60px; }
+        .scan-line { position:fixed; top:0; left:0; width:100%; height:2px; z-index:2; pointer-events:none; background:linear-gradient(90deg,transparent,var(--primary),transparent); opacity:0.15; animation:scanMove 4s linear infinite; }
+        @keyframes scanMove { 0%{top:0} 100%{top:100%} }
+        .container { position:relative; z-index:10; max-width:1000px; margin:0 auto; padding:40px 20px 80px; }
+
+        .hero { display:flex; flex-direction:column; align-items:center; text-align:center; padding:60px 0 50px; position:relative; }
+        .hero::after { content:''; position:absolute; bottom:0; left:10%; width:80%; height:1px; background:linear-gradient(90deg,transparent,var(--primary),var(--secondary),transparent); }
+        .photo-wrapper { position:relative; width:150px; height:150px; margin-bottom:28px; }
+        .photo-ring { position:absolute; inset:-6px; border-radius:50%; background:conic-gradient(var(--primary),var(--secondary),var(--accent),var(--primary)); animation:spinRing 6s linear infinite; }
+        @keyframes spinRing { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+        .photo-frame { position:relative; width:100%; height:100%; border-radius:50%; overflow:hidden; background:#111827; display:flex; align-items:center; justify-content:center; border:3px solid var(--bg); }
+        .photo-frame img { width:100%; height:100%; object-fit:cover; }
+        .photo-placeholder { font-size:60px; color:var(--primary); opacity:0.6; }
+        .hero h1 { font-size:2.6rem; font-weight:700; background:linear-gradient(135deg,var(--primary),var(--secondary)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; letter-spacing:2px; margin-bottom:8px; }
+        .hero .title { font-size:1.05rem; color:var(--text-dim); letter-spacing:4px; margin-bottom:6px; }
+        .hero .subtitle { font-size:0.9rem; color:rgba(255,255,255,0.3); font-family:'Courier New',monospace; letter-spacing:2px; }
+        .hero .subtitle span { color:var(--primary); }
+        .status { display:inline-flex; align-items:center; gap:8px; margin-top:16px; padding:6px 16px; border:1px solid rgba(0,212,255,0.2); border-radius:20px; font-size:0.82rem; color:var(--text-dim); }
+        .status .dot { width:8px; height:8px; border-radius:50%; background:#22c55e; animation:pulse-dot 2s ease-in-out infinite; }
+        @keyframes pulse-dot { 0%,100%{opacity:1;box-shadow:0 0 4px #22c55e} 50%{opacity:0.4;box-shadow:0 0 12px #22c55e} }
+
+        .section { margin-top:60px; }
+        .section-header { display:flex; align-items:center; gap:14px; margin-bottom:28px; }
+        .section-header .icon { font-size:1.4rem; }
+        .section-header h2 { font-size:1.25rem; font-weight:600; letter-spacing:2px; color:var(--text); }
+        .section-header .line { flex:1; height:1px; background:linear-gradient(90deg,var(--primary),transparent); }
+        .card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; }
+        .card { background:var(--card-bg); border:1px solid rgba(255,255,255,0.06); border-radius:16px; padding:24px; backdrop-filter:blur(12px); transition:all 0.3s ease; }
+        .card:hover { border-color:rgba(0,212,255,0.25); box-shadow:var(--glow-cyan); transform:translateY(-4px); }
+        .card h3 { font-size:1rem; color:var(--primary); margin-bottom:12px; letter-spacing:1px; }
+        .card p, .card li { font-size:0.9rem; color:var(--text-dim); line-height:1.8; }
+        .about-text { font-size:0.95rem; color:var(--text-dim); line-height:2; }
+        .skill-item { margin-bottom:16px; }
+        .skill-header { display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px; color:var(--text); }
+        .skill-bar { height:6px; background:rgba(255,255,255,0.06); border-radius:4px; overflow:hidden; }
+        .skill-bar-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--primary),var(--secondary)); width:0; transition:width 1.2s cubic-bezier(0.22,1,0.36,1); }
+        .qr-section .card { display:flex; flex-direction:column; align-items:center; text-align:center; }
+        .qr-code { width:160px; height:160px; background:white; border-radius:12px; padding:10px; margin-bottom:14px; display:flex; align-items:center; justify-content:center; }
+        .qr-code img { width:100%; height:100%; object-fit:contain; }
+        .qr-label { font-size:0.82rem; color:var(--text-dim); }
+        .qr-label strong { color:var(--primary); }
+        .contact-item { display:flex; align-items:center; gap:12px; padding:12px 16px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); border-radius:10px; transition:all 0.3s ease; text-decoration:none; color:var(--text); }
+        .contact-item:hover { border-color:var(--primary); background:rgba(0,212,255,0.05); box-shadow:var(--glow-cyan); transform:translateY(-2px); }
+        .contact-item .contact-emoji { font-size:1.3rem; }
+        .contact-item .label { font-size:0.82rem; color:var(--text-dim); }
+        .contact-item .value { font-size:0.9rem; color:var(--text); }
+
+        .timeline { position:relative; padding-left:24px; }
+        .timeline::before { content:''; position:absolute; left:6px; top:4px; bottom:4px; width:1px; background:linear-gradient(to bottom,var(--primary),var(--secondary),transparent); }
+        .timeline-item { position:relative; margin-bottom:24px; padding-left:20px; }
+        .timeline-item::before { content:''; position:absolute; left:-20px; top:6px; width:10px; height:10px; border-radius:50%; background:var(--primary); box-shadow:0 0 12px rgba(0,212,255,0.4); }
+        .timeline-item .time { font-size:0.78rem; color:var(--text-dim); margin-bottom:2px; }
+        .timeline-item h4 { font-size:0.95rem; color:var(--text); margin-bottom:4px; }
+        .timeline-item p { font-size:0.85rem; color:var(--text-dim); }
+        .footer { text-align:center; padding:40px 0 20px; font-size:0.8rem; color:rgba(255,255,255,0.2); letter-spacing:1px; }
+        .footer span { color:var(--primary); }
+        ::-webkit-scrollbar { width:6px; }
+        ::-webkit-scrollbar-track { background:var(--bg); }
+        ::-webkit-scrollbar-thumb { background:rgba(0,212,255,0.2); border-radius:4px; }
+        .fade-in { opacity:0; transform:translateY(30px); transition:all 0.8s cubic-bezier(0.22,1,0.36,1); }
+        .fade-in.visible { opacity:1; transform:translateY(0); }
+        @media (max-width:640px) { .hero h1{font-size:1.8rem} .photo-wrapper{width:120px;height:120px} .container{padding:20px 16px 40px} .card-grid{grid-template-columns:1fr} }
+
+        .edit-toggle { position:fixed; bottom:30px; right:30px; z-index:1000; width:54px; height:54px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--secondary)); border:none; color:#fff; font-size:22px; cursor:pointer; box-shadow:0 4px 20px rgba(0,0,0,0.4); transition:all 0.3s ease; display:flex; align-items:center; justify-content:center; }
+        .edit-toggle:hover { transform:scale(1.1); box-shadow:0 4px 30px rgba(0,212,255,0.4); }
+        .edit-toggle.active { background:linear-gradient(135deg,var(--accent),#ff6b35); }
+        .edit-toggle.logged-out { opacity:0.6; }
+        .edit-toggle.logged-out:hover { opacity:1; }
+
+        .login-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:2000; display:none; backdrop-filter:blur(6px); align-items:center; justify-content:center; }
+        .login-overlay.open { display:flex; }
+        .login-modal { background:#111827; border-radius:20px; padding:36px 32px; width:400px; max-width:90vw; border:1px solid rgba(0,212,255,0.15); box-shadow:0 0 60px rgba(0,212,255,0.1); max-height:90vh; overflow-y:auto; }
+        .login-modal h2 { text-align:center; font-size:1.3rem; margin-bottom:6px; background:linear-gradient(135deg,var(--primary),var(--secondary)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .login-modal .login-sub { text-align:center; font-size:0.82rem; color:var(--text-dim); margin-bottom:24px; }
+        .login-tabs { display:flex; border-radius:10px; overflow:hidden; border:1px solid rgba(255,255,255,0.06); margin-bottom:24px; }
+        .login-tab { flex:1; padding:10px; text-align:center; cursor:pointer; font-size:0.85rem; color:var(--text-dim); transition:all 0.2s; background:rgba(255,255,255,0.03); border:none; font-family:inherit; }
+        .login-tab:hover { color:var(--text); }
+        .login-tab.active { background:rgba(0,212,255,0.1); color:var(--primary); }
+        .login-panel { display:none; }
+        .login-panel.active { display:block; }
+        .login-qr-box { display:flex; flex-direction:column; align-items:center; padding:20px 0; }
+        .login-qr-placeholder { width:180px; height:180px; background:white; border-radius:12px; display:flex; align-items:center; justify-content:center; margin-bottom:16px; }
+        .login-qr-placeholder svg { width:160px; height:160px; }
+        .login-qr-tip { font-size:0.82rem; color:var(--text-dim); text-align:center; }
+        .login-field { margin-bottom:14px; }
+        .login-field label { display:block; font-size:0.8rem; color:var(--text-dim); margin-bottom:4px; }
+        .login-field input { width:100%; padding:10px 14px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.04); color:var(--text); font-size:0.9rem; font-family:inherit; outline:none; }
+        .login-field input:focus { border-color:var(--primary); }
+        .login-field .phone-row { display:flex; gap:10px; }
+        .login-field .phone-row input { flex:1; }
+        .login-field .phone-row button { padding:10px 16px; border-radius:8px; border:1px solid rgba(0,212,255,0.2); background:rgba(0,212,255,0.08); color:var(--primary); cursor:pointer; white-space:nowrap; font-size:0.82rem; font-family:inherit; transition:all 0.2s; }
+        .login-field .phone-row button:hover { background:rgba(0,212,255,0.15); }
+        .login-field .phone-row button:disabled { opacity:0.4; cursor:not-allowed; }
+        .login-btn { width:100%; padding:12px; border-radius:10px; border:none; background:linear-gradient(135deg,var(--primary),var(--secondary)); color:#fff; font-size:0.95rem; cursor:pointer; font-family:inherit; letter-spacing:1px; transition:all 0.2s; margin-top:8px; }
+        .login-btn:hover { box-shadow:0 0 20px rgba(0,212,255,0.3); }
+        .login-close-btn { display:block; margin:12px auto 0; background:none; border:none; color:var(--text-dim); font-size:0.82rem; cursor:pointer; font-family:inherit; }
+        .login-close-btn:hover { color:var(--text); }
+        .login-error { color:var(--accent); font-size:0.82rem; text-align:center; margin-top:8px; display:none; }
+        .login-user { position:fixed; top:16px; right:16px; z-index:100; display:none; align-items:center; gap:10px; padding:8px 16px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06); border-radius:20px; font-size:0.82rem; color:var(--text-dim); }
+        .login-user .logout-btn { background:none; border:none; color:var(--accent); cursor:pointer; font-size:0.78rem; font-family:inherit; padding:2px 8px; }
+        .login-user .logout-btn:hover { text-decoration:underline; }
+        .login-avatar { font-size:1.1rem; }
+
+        .edit-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:999; display:none; backdrop-filter:blur(4px); }
+        .edit-overlay.open { display:block; }
+        .edit-panel { position:fixed; top:0; right:-520px; width:500px; height:100%; background:#111827; z-index:1001; overflow-y:auto; border-left:1px solid rgba(0,212,255,0.15); box-shadow:-10px 0 40px rgba(0,0,0,0.5); transition:right 0.35s cubic-bezier(0.22,1,0.36,1); padding:24px; }
+        .edit-panel.open { right:0; }
+        .edit-panel::-webkit-scrollbar { width:4px; }
+        .edit-panel::-webkit-scrollbar-thumb { background:rgba(0,212,255,0.3); border-radius:2px; }
+        .edit-panel-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; padding-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.06); }
+        .edit-panel-header h2 { font-size:1.15rem; color:var(--primary); letter-spacing:2px; display:flex; align-items:center; gap:8px; }
+        .edit-panel-header h2 span { font-size:0.75rem; color:var(--text-dim); letter-spacing:0; }
+        .edit-close { width:36px; height:36px; border-radius:50%; border:1px solid rgba(255,255,255,0.1); background:transparent; color:var(--text-dim); font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+        .edit-close:hover { border-color:var(--accent); color:var(--accent); }
+
+        .edit-group { margin-bottom:18px; }
+        .edit-group label { display:block; font-size:0.8rem; color:var(--text-dim); margin-bottom:4px; letter-spacing:0.5px; }
+        .edit-group input, .edit-group textarea, .edit-group select { width:100%; padding:9px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.04); color:var(--text); font-size:0.88rem; font-family:inherit; outline:none; transition:border 0.2s; }
+        .edit-group input:focus, .edit-group textarea:focus { border-color:var(--primary); box-shadow:0 0 10px rgba(0,212,255,0.12); }
+        .edit-group textarea { min-height:70px; resize:vertical; }
+        .edit-section-label { font-size:0.82rem; color:var(--secondary); letter-spacing:2px; margin:24px 0 12px; padding-bottom:4px; border-bottom:1px solid rgba(123,47,247,0.15); }
+        .edit-array-item { background:rgba(255,255,255,0.03); border-radius:8px; padding:12px; margin-bottom:8px; border:1px solid rgba(255,255,255,0.05); }
+        .edit-array-item > * { margin-bottom:6px; }
+        .edit-array-item > :last-child { margin-bottom:0; }
+        .edit-array-item .remove-btn { font-size:0.75rem; color:var(--accent); cursor:pointer; background:none; border:none; font-family:inherit; }
+        .add-btn { padding:7px 14px; border-radius:6px; border:1px dashed rgba(0,212,255,0.25); background:transparent; color:var(--primary); font-size:0.82rem; cursor:pointer; transition:all 0.2s; width:100%; font-family:inherit; }
+        .add-btn:hover { border-color:var(--primary); background:rgba(0,212,255,0.05); }
+        .edit-actions { display:flex; gap:12px; margin-top:24px; padding-top:18px; border-top:1px solid rgba(255,255,255,0.06); position:sticky; bottom:0; background:#111827; padding-bottom:16px; }
+        .edit-actions button { flex:1; padding:11px; border-radius:8px; border:none; font-size:0.9rem; cursor:pointer; font-family:inherit; letter-spacing:1px; transition:all 0.2s; }
+        .btn-save { background:linear-gradient(135deg,var(--primary),var(--secondary)); color:#fff; }
+        .btn-save:hover { box-shadow:0 0 20px rgba(0,212,255,0.3); }
+        .btn-reset { background:rgba(255,255,255,0.05); color:var(--text-dim); border:1px solid rgba(255,255,255,0.08) !important; }
+        .btn-reset:hover { border-color:var(--accent); color:var(--accent); }
+
+        .icon-picker-toggle { display:inline-flex; align-items:center; gap:6px; cursor:pointer; padding:6px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.03); font-size:1.2rem; transition:all 0.2s; margin-bottom:6px; }
+        .icon-picker-toggle:hover { border-color:var(--primary); }
+        .icon-picker-grid { display:none; grid-template-columns:repeat(8,1fr); gap:4px; padding:10px; background:rgba(255,255,255,0.03); border-radius:8px; border:1px solid rgba(255,255,255,0.06); margin-bottom:6px; max-height:140px; overflow-y:auto; }
+        .icon-picker-grid.open { display:grid; }
+        .icon-picker-grid span { text-align:center; padding:4px; cursor:pointer; border-radius:4px; font-size:1.1rem; transition:all 0.15s; }
+        .icon-picker-grid span:hover { background:rgba(0,212,255,0.15); transform:scale(1.2); }
+        .icon-picker-grid span.selected { background:rgba(0,212,255,0.2); outline:1px solid var(--primary); }
+
+        .toast { position:fixed; bottom:100px; right:100px; z-index:3000; padding:12px 24px; border-radius:8px; background:rgba(0,212,255,0.15); border:1px solid rgba(0,212,255,0.3); color:var(--primary); font-size:0.85rem; backdrop-filter:blur(8px); display:none; animation:toastIn 0.3s ease; }
+        @keyframes toastIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    </style>
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+    <div class="grid-overlay"></div>
+    <div class="scan-line"></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- Login User Badge -->
+    <div class="login-user" id="loginUser">
+        <span class="login-avatar">👤</span>
+        <span id="loginUserName">用户</span>
+        <button class="logout-btn" id="logoutBtn">退出</button>
+    </div>
+
+    <!-- Login Modal -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-modal">
+            <h2>🔐 验证身份</h2>
+            <p class="login-sub">登录后方可编辑内容</p>
+            <div class="login-tabs">
+                <button class="login-tab active" data-tab="wechat">微信</button>
+                <button class="login-tab" data-tab="qq">QQ</button>
+                <button class="login-tab" data-tab="phone">手机号</button>
+            </div>
+            <!-- WeChat -->
+            <div class="login-panel active" id="panelWechat">
+                <div class="login-qr-box">
+                    <div class="login-qr-placeholder"><svg viewBox="0 0 100 100" width="160" height="160"><rect width="100" height="100" fill="white"/><rect x="8" y="8" width="22" height="22" rx="3" fill="black"/><rect x="12" y="12" width="14" height="14" rx="1" fill="white"/><rect x="16" y="16" width="6" height="6" fill="black"/><rect x="70" y="8" width="22" height="22" rx="3" fill="black"/><rect x="74" y="12" width="14" height="14" rx="1" fill="white"/><rect x="78" y="16" width="6" height="6" fill="black"/><rect x="8" y="70" width="22" height="22" rx="3" fill="black"/><rect x="12" y="74" width="14" height="14" rx="1" fill="white"/><rect x="16" y="78" width="6" height="6" fill="black"/><rect x="38" y="28" width="6" height="6" fill="black"/><rect x="48" y="28" width="6" height="6" fill="black"/><rect x="58" y="28" width="6" height="6" fill="black"/><rect x="28" y="38" width="6" height="6" fill="black"/><rect x="38" y="38" width="6" height="6" fill="black"/><rect x="68" y="38" width="6" height="6" fill="black"/><rect x="18" y="48" width="6" height="6" fill="black"/><rect x="48" y="48" width="6" height="6" fill="black"/><rect x="58" y="48" width="6" height="6" fill="black"/><rect x="78" y="48" width="6" height="6" fill="black"/><rect x="28" y="58" width="6" height="6" fill="black"/><rect x="68" y="58" width="6" height="6" fill="black"/><rect x="38" y="68" width="6" height="6" fill="black"/><rect x="48" y="68" width="6" height="6" fill="black"/><rect x="58" y="68" width="6" height="6" fill="black"/><rect x="48" y="78" width="6" height="6" fill="black"/><rect x="78" y="78" width="6" height="6" fill="black"/><rect x="38" y="88" width="6" height="6" fill="black"/><rect x="58" y="88" width="6" height="6" fill="black"/></svg></div>
+                    <p class="login-qr-tip">打开微信扫描二维码登录<br/>（演示环境，点击下方按钮模拟登录）</p>
+                    <button class="login-btn" onclick="simulateLogin('wechat')">模拟微信登录</button>
+                </div>
+            </div>
+            <!-- QQ -->
+            <div class="login-panel" id="panelQq">
+                <div class="login-qr-box">
+                    <div class="login-qr-placeholder"><svg viewBox="0 0 100 100" width="160" height="160"><rect width="100" height="100" fill="white"/><rect x="8" y="8" width="22" height="22" rx="3" fill="black"/><rect x="12" y="12" width="14" height="14" rx="1" fill="white"/><rect x="14" y="14" width="10" height="10" fill="black"/><rect x="70" y="8" width="22" height="22" rx="3" fill="black"/><rect x="74" y="12" width="14" height="14" rx="1" fill="white"/><rect x="76" y="14" width="10" height="10" fill="black"/><rect x="8" y="70" width="22" height="22" rx="3" fill="black"/><rect x="12" y="74" width="14" height="14" rx="1" fill="white"/><rect x="14" y="76" width="10" height="10" fill="black"/><rect x="38" y="8" width="6" height="6" fill="black"/><rect x="48" y="8" width="6" height="6" fill="black"/><rect x="58" y="8" width="6" height="6" fill="black"/><rect x="28" y="18" width="6" height="6" fill="black"/><rect x="48" y="18" width="6" height="6" fill="black"/><rect x="68" y="18" width="6" height="6" fill="black"/><rect x="38" y="28" width="6" height="6" fill="black"/><rect x="78" y="28" width="6" height="6" fill="black"/><rect x="8" y="38" width="6" height="6" fill="black"/><rect x="28" y="38" width="6" height="6" fill="black"/><rect x="58" y="38" width="6" height="6" fill="black"/><rect x="68" y="38" width="6" height="6" fill="black"/><rect x="88" y="38" width="6" height="6" fill="black"/><rect x="18" y="48" width="6" height="6" fill="black"/><rect x="38" y="48" width="6" height="6" fill="black"/><rect x="58" y="48" width="6" height="6" fill="black"/><rect x="78" y="48" width="6" height="6" fill="black"/><rect x="28" y="58" width="6" height="6" fill="black"/><rect x="48" y="58" width="6" height="6" fill="black"/><rect x="68" y="58" width="6" height="6" fill="black"/><rect x="8" y="68" width="6" height="6" fill="black"/><rect x="38" y="68" width="6" height="6" fill="black"/><rect x="88" y="68" width="6" height="6" fill="black"/><rect x="28" y="78" width="6" height="6" fill="black"/><rect x="48" y="78" width="6" height="6" fill="black"/><rect x="68" y="78" width="6" height="6" fill="black"/><rect x="38" y="88" width="6" height="6" fill="black"/><rect x="58" y="88" width="6" height="6" fill="black"/></svg></div>
+                    <p class="login-qr-tip">打开QQ扫描二维码登录<br/>（演示环境，点击下方按钮模拟登录）</p>
+                    <button class="login-btn" onclick="simulateLogin('qq')">模拟QQ登录</button>
+                </div>
+            </div>
+            <!-- Phone -->
+            <div class="login-panel" id="panelPhone">
+                <div class="login-field">
+                    <label>手机号</label>
+                    <div class="phone-row">
+                        <input type="tel" id="phoneInput" placeholder="请输入手机号" maxlength="11" />
+                        <button id="sendCodeBtn" onclick="sendCode()">发送验证码</button>
+                    </div>
+                </div>
+                <div class="login-field">
+                    <label>验证码</label>
+                    <input type="text" id="codeInput" placeholder="输入 6 位验证码" maxlength="6" />
+                </div>
+                <p style="font-size:0.75rem;color:var(--text-dim);text-align:center;margin-bottom:10px;">💡 演示环境：任意手机号，验证码输入 <strong>123456</strong></p>
+                <button class="login-btn" onclick="phoneLogin()">登录</button>
+                <div class="login-error" id="loginError">验证码错误，请重试</div>
+            </div>
+            <p class="login-qr-tip" style="margin-top:16px;">登录后数据仅保存在本地浏览器中</p>
+            <button class="login-close-btn" onclick="closeLogin()">暂不登录</button>
+        </div>
+    </div>
+
+    <!-- Edit Toggle -->
+    <button class="edit-toggle" id="editToggle" title="编辑内容">⚙️</button>
+
+    <!-- Edit Overlay -->
+    <div class="edit-overlay" id="editOverlay"></div>
+
+    <!-- Edit Panel -->
+    <div class="edit-panel" id="editPanel">
+        <div class="edit-panel-header"><h2>⚙️ 编辑内容 <span>（已登录）</span></h2><button class="edit-close" id="editClose">✕</button></div>
+
+        <div class="edit-section-label">📌 基本信息</div>
+        <div class="edit-group"><label>姓名</label><input type="text" id="editName" /></div>
+        <div class="edit-group">
+            <label>头衔 / 职业</label>
+            <div style="display:flex;gap:8px;">
+                <input type="text" id="editTitle" style="flex:1;" />
+                <select id="careerPreset" onchange="applyCareerPreset()" style="width:140px;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.04);color:var(--text);font-size:0.82rem;font-family:inherit;outline:none;">
+                    <option value="">选职业模板</option>
+                </select>
+            </div>
+        </div>
+        <div class="edit-group"><label>签名（座右铭）</label><input type="text" id="editSubtitle" /></div>
+        <div class="edit-group"><label>状态文字</label><input type="text" id="editStatus" /></div>
+        <div class="edit-group"><label>头像图片路径</label><input type="text" id="editAvatar" placeholder="avatar.jpg" /></div>
+
+        <div class="edit-section-label">📝 关于我</div>
+        <div class="edit-group"><label>第一段</label><textarea id="editAbout1" rows="3"></textarea></div>
+        <div class="edit-group"><label>第二段</label><textarea id="editAbout2" rows="2"></textarea></div>
+
+        <div class="edit-section-label">💼 工作经历</div>
+        <div id="editExperiences"></div>
+        <button class="add-btn" id="addExperience">+ 添加工作经历</button>
+
+        <div class="edit-section-label">⚡ 技能</div>
+        <div id="editSkills"></div>
+        <button class="add-btn" id="addSkill">+ 添加技能分组</button>
+
+        <div class="edit-section-label">📬 联系方式</div>
+        <div id="editContacts"></div>
+        <button class="add-btn" id="addContact">+ 添加联系方式</button>
+
+        <div class="edit-section-label">📱 二维码</div>
+        <div class="edit-group"><label>二维码图片路径（留空使用默认占位）</label><input type="text" id="editQr" placeholder="qrcode.png" /></div>
+        <div class="edit-group"><label>二维码下方文字</label><input type="text" id="editQrLabel" /></div>
+
+        <div class="edit-actions">
+            <button class="btn-reset" id="btnReset">重置默认</button>
+            <button class="btn-save" id="btnSave">💾 保存</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container">
+        <section class="hero fade-in">
+            <div class="photo-wrapper"><div class="photo-ring"></div><div class="photo-frame"><img id="avatarImg" src="./avatar.jpg" alt="头像" onerror="this.parentElement.innerHTML='<span class=\'photo-placeholder\'>&#x1f9d1;&#x200d;&#x1f4bb;</span>'" /></div></div>
+            <h1 id="displayName">张三</h1>
+            <div class="title" id="displayTitle">全栈开发工程师 · 技术创业者</div>
+            <div class="subtitle" id="displaySubtitle">&lt;<span>code</span> /&gt; 用代码改变世界</div>
+            <div class="status"><span class="dot"></span><span id="displayStatus">开放合作中 · 欢迎联系</span></div>
+        </section>
+
+        <section class="section fade-in">
+            <div class="section-header"><span class="icon">🧑‍💻</span><h2>关于我</h2><span class="line"></span></div>
+            <div class="card">
+                <p class="about-text" id="displayAbout1">热爱技术与创新，拥有 <strong>6 年</strong> 全栈开发经验，专注于 Web 应用、移动端开发与云原生架构。擅长将复杂问题拆解为简洁优雅的解决方案，热衷于开源社区与技术分享。</p>
+                <p class="about-text" style="margin-top:12px;" id="displayAbout2">工作之余喜欢摄影、骑行和探索新技术。坚信持续学习是技术人最应具备的品质。</p>
+            </div>
+        </section>
+
+        <section class="section fade-in">
+            <div class="section-header"><span class="icon">💼</span><h2>工作经历</h2><span class="line"></span></div>
+            <div class="card"><div class="timeline" id="displayExperiences"></div></div>
+        </section>
+
+        <section class="section fade-in">
+            <div class="section-header"><span class="icon">⚡</span><h2>技能栈</h2><span class="line"></span></div>
+            <div class="card-grid" id="displaySkills"></div>
+        </section>
+
+        <section class="section fade-in">
+            <div class="section-header"><span class="icon">📬</span><h2>联系我</h2><span class="line"></span></div>
+            <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+                <div class="card qr-section" style="display:flex;flex-direction:column;align-items:center;">
+                    <h3 style="align-self:stretch;">扫码联系</h3>
+                    <div class="qr-code" id="displayQr"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="white"/><rect x="8" y="8" width="22" height="22" rx="3" fill="black"/><rect x="12" y="12" width="14" height="14" rx="1" fill="white"/><rect x="16" y="16" width="6" height="6" fill="black"/><rect x="70" y="8" width="22" height="22" rx="3" fill="black"/><rect x="74" y="12" width="14" height="14" rx="1" fill="white"/><rect x="78" y="16" width="6" height="6" fill="black"/><rect x="8" y="70" width="22" height="22" rx="3" fill="black"/><rect x="12" y="74" width="14" height="14" rx="1" fill="white"/><rect x="16" y="78" width="6" height="6" fill="black"/><rect x="38" y="8" width="6" height="6" fill="black"/><rect x="48" y="8" width="6" height="6" fill="black"/><rect x="58" y="8" width="6" height="6" fill="black"/><rect x="38" y="18" width="6" height="6" fill="black"/><rect x="48" y="18" width="6" height="6" fill="black"/><rect x="58" y="18" width="6" height="6" fill="black"/><rect x="38" y="28" width="6" height="6" fill="black"/><rect x="48" y="28" width="6" height="6" fill="black"/><rect x="58" y="28" width="6" height="6" fill="black"/><rect x="8" y="38" width="6" height="6" fill="black"/><rect x="18" y="38" width="6" height="6" fill="black"/><rect x="28" y="38" width="6" height="6" fill="black"/><rect x="38" y="38" width="6" height="6" fill="black"/><rect x="48" y="38" width="6" height="6" fill="black"/><rect x="58" y="38" width="6" height="6" fill="black"/><rect x="68" y="38" width="6" height="6" fill="black"/><rect x="78" y="38" width="6" height="6" fill="black"/><rect x="88" y="38" width="6" height="6" fill="black"/><rect x="8" y="48" width="6" height="6" fill="black"/><rect x="28" y="48" width="6" height="6" fill="black"/><rect x="48" y="48" width="6" height="6" fill="black"/><rect x="68" y="48" width="6" height="6" fill="black"/><rect x="88" y="48" width="6" height="6" fill="black"/><rect x="18" y="58" width="6" height="6" fill="black"/><rect x="28" y="58" width="6" height="6" fill="black"/><rect x="38" y="58" width="6" height="6" fill="black"/><rect x="48" y="58" width="6" height="6" fill="black"/><rect x="68" y="58" width="6" height="6" fill="black"/><rect x="88" y="58" width="6" height="6" fill="black"/><rect x="38" y="68" width="6" height="6" fill="black"/><rect x="58" y="68" width="6" height="6" fill="black"/><rect x="78" y="68" width="6" height="6" fill="black"/><rect x="48" y="78" width="6" height="6" fill="black"/><rect x="68" y="78" width="6" height="6" fill="black"/><rect x="78" y="78" width="6" height="6" fill="black"/><rect x="38" y="88" width="6" height="6" fill="black"/><rect x="58" y="88" width="6" height="6" fill="black"/></svg></div>
+                    <p class="qr-label" id="displayQrLabel">扫码添加微信 · <strong>@zhangsan_dev</strong></p>
+                </div>
+                <div class="card"><h3>联系方式</h3><div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;" id="displayContacts"></div></div>
+            </div>
+        </section>
+        <div class="footer fade-in"><span>&lt;/&gt;</span> 以代码为笔 · 以创意为墨 &nbsp;|&nbsp; 2026</div>
+    </div>
+
+    <script>
+        const ICON_SETS = {
+            tech: ['💻','🖥️','⌨️','🖱️','💾','💿','📀','📱','📲','🖨️','🔧','⚙️','🔩','🧰','🛠️','💡','🔌','🔋','🕹️','🎮','📡','🛜','☁️','🤖','🧠','⚡','🔥','💎'],
+            contact: ['📧','📨','📩','💬','💭','🗨️','🐙','🐦','▶️','📺','📷','📹','🎵','🎶','🌐','🔗','📎','📍','📌','🎯','🏠','📞','📟','📠'],
+            social: ['🐙','🐦','▶️','📺','📷','🎵','🌐','🔗','💬','📱','💻','👥','🤝','📣','📢','🔔','⭐','❤️','💙','💚','💜','🧡','💛','🤍','🖤','💝'],
+            general: ['🌟','⭐','✨','🔥','💪','🚀','🎯','🎨','🎵','📚','🏆','🥇','💡','🎉','🎊','🏅','🎤','🎧','🎸','🎹','🏀','⚽','🚴','🏋️','🤸','🧘','🎳','🎿'],
+            work: ['🏢','🏗️','🏭','🏦','🏥','🏪','🏫','📊','📈','📉','🗂️','📋','📁','📂','🫂','👔','👗','🧑‍💼','🧑‍🔬','🧑‍🏫','🧑‍⚕️','🧑‍💻','🧑‍🎨','🧑‍🔧','🧑‍✈️','🧑‍🚀','🧑‍🍳'],
+        };
+
+        const CAREER_PRESETS = [
+            {label:'🧑‍💻 全栈开发工程师 · 技术创业者',title:'全栈开发工程师 · 技术创业者'},
+            {label:'🎨 UI/UX 设计师 · 创意总监',title:'UI/UX 设计师 · 创意总监'},
+            {label:'🤖 AI 算法工程师 · 研究员',title:'AI 算法工程师 · 研究员'},
+            {label:'📱 移动端开发工程师',title:'iOS/Android 开发工程师'},
+            {label:'☁️ 云原生架构师 · DevOps',title:'云原生架构师 · DevOps 专家'},
+            {label:'🔐 安全工程师 · 渗透测试',title:'安全工程师 · 渗透测试专家'},
+            {label:'📊 数据分析师 · BI 工程师',title:'数据分析师 · BI 工程师'},
+            {label:'🎮 游戏开发工程师',title:'游戏开发工程师 · 技术美术'},
+            {label:'🧪 测试开发工程师 · QA',title:'测试开发工程师 · QA 负责人'},
+            {label:'📝 产品经理 · 技术负责人',title:'产品经理 · 技术负责人'},
+            {label:'🧑‍🏫 技术讲师 · 教育者',title:'技术讲师 · 教育者'},
+            {label:'👨‍💼 技术总监 · CTO',title:'技术总监 · CTO'},
+            {label:'🔬 深度学习研究员',title:'深度学习研究员 · 计算机视觉'},
+            {label:'📈 区块链开发工程师 · Web3',title:'区块链开发工程师 · Web3'},
+            {label:'🚀 嵌入式系统工程师 · IoT',title:'嵌入式系统工程师 · IoT'},
+            {label:'🖥️ 系统管理员 · SRE',title:'系统管理员 · SRE 工程师'},
+        ];
+
+        const DEFAULT_DATA = {
+            name:'张三', title:'全栈开发工程师 · 技术创业者', subtitle:'用代码改变世界',
+            status:'开放合作中 · 欢迎联系', avatar:'avatar.jpg',
+            about1:'热爱技术与创新，拥有 6 年全栈开发经验，专注于 Web 应用、移动端开发与云原生架构。擅长将复杂问题拆解为简洁优雅的解决方案，热衷于开源社区与技术分享。',
+            about2:'工作之余喜欢摄影、骑行和探索新技术。坚信持续学习是技术人最应具备的品质。',
+            experiences:[
+                {time:'2023.06 — 至今', title:'高级全栈工程师 · 星辰科技', desc:'负责核心产品的架构升级与团队技术规划，主导微服务拆分与性能优化。'},
+                {time:'2020.03 — 2023.05', title:'前端开发工程师 · 云帆互动', desc:'负责前端架构搭建与组件库建设，参与日活百万级产品的迭代开发。'},
+                {time:'2019.07 — 2020.02', title:'初级开发工程师 · 智创科技', desc:'参与企业内部管理系统前后端开发，从零搭建自动化部署流程。'}
+            ],
+            skills:[
+                {group:'前端', items:[{name:'React / Next.js',pct:90},{name:'TypeScript',pct:88},{name:'Tailwind / CSS',pct:85}]},
+                {group:'后端 & 运维', items:[{name:'Node.js / Python',pct:88},{name:'Docker / K8s',pct:82},{name:'PostgreSQL / Redis',pct:80}]}
+            ],
+            qrImage:'', qrLabel:'扫码添加微信 · @zhangsan_dev',
+            contacts:[
+                {emoji:'📧', label:'邮箱', value:'zhangsan@example.com', href:''},
+                {emoji:'💬', label:'微信', value:'zhangsan_dev', href:''},
+                {emoji:'🐙', label:'GitHub', value:'github.com/zhangsan', href:''},
+                {emoji:'▶️', label:'抖音/B站', value:'@zhangsan', href:''}
+            ]
+        };
+
+        function loadData() { try{let r=localStorage.getItem('profileData');if(r)return{...JSON.parse(JSON.stringify(DEFAULT_DATA)),...JSON.parse(r)}}catch(e){}return JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+        function saveData(d){localStorage.setItem('profileData',JSON.stringify(d));}
+        let data=loadData();
+
+        function renderPage(){
+            document.getElementById('displayName').textContent=data.name;
+            document.getElementById('displayTitle').textContent=data.title;
+            document.getElementById('displaySubtitle').innerHTML='&lt;<span>code</span> /&gt; '+data.subtitle;
+            document.getElementById('displayStatus').textContent=data.status;
+            let ai=document.getElementById('avatarImg');if(data.avatar){ai.src=data.avatar;ai.style.display='block'}else{ai.style.display='none'}
+            document.getElementById('displayAbout1').innerHTML=data.about1;
+            document.getElementById('displayAbout2').innerHTML=data.about2;
+            document.getElementById('displayExperiences').innerHTML=data.experiences.map(e=>'<div class="timeline-item"><div class="time">'+e.time+'</div><h4>'+e.title+'</h4><p>'+e.desc+'</p></div>').join('');
+            document.getElementById('displaySkills').innerHTML=data.skills.map(g=>'<div class="card"><h3>'+g.group+'</h3>'+g.items.map(s=>'<div class="skill-item"><div class="skill-header"><span>'+s.name+'</span><span>'+s.pct+'%</span></div><div class="skill-bar"><div class="skill-bar-fill" data-width="'+s.pct+'"></div></div></div>').join('')+'</div>').join('');
+            let qr=document.getElementById('displayQr');if(data.qrImage){qr.innerHTML='<img src="'+data.qrImage+'" alt="二维码" />'}else{qr.innerHTML='<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="white"/><rect x="8" y="8" width="22" height="22" rx="3" fill="black"/><rect x="12" y="12" width="14" height="14" rx="1" fill="white"/><rect x="16" y="16" width="6" height="6" fill="black"/><rect x="70" y="8" width="22" height="22" rx="3" fill="black"/><rect x="74" y="12" width="14" height="14" rx="1" fill="white"/><rect x="78" y="16" width="6" height="6" fill="black"/><rect x="8" y="70" width="22" height="22" rx="3" fill="black"/><rect x="12" y="74" width="14" height="14" rx="1" fill="white"/><rect x="16" y="78" width="6" height="6" fill="black"/><rect x="38" y="8" width="6" height="6" fill="black"/><rect x="48" y="8" width="6" height="6" fill="black"/><rect x="58" y="8" width="6" height="6" fill="black"/><rect x="38" y="18" width="6" height="6" fill="black"/><rect x="48" y="18" width="6" height="6" fill="black"/><rect x="58" y="18" width="6" height="6" fill="black"/><rect x="38" y="28" width="6" height="6" fill="black"/><rect x="48" y="28" width="6" height="6" fill="black"/><rect x="58" y="28" width="6" height="6" fill="black"/><rect x="8" y="38" width="6" height="6" fill="black"/><rect x="18" y="38" width="6" height="6" fill="black"/><rect x="28" y="38" width="6" height="6" fill="black"/><rect x="38" y="38" width="6" height="6" fill="black"/><rect x="48" y="38" width="6" height="6" fill="black"/><rect x="58" y="38" width="6" height="6" fill="black"/><rect x="68" y="38" width="6" height="6" fill="black"/><rect x="78" y="38" width="6" height="6" fill="black"/><rect x="88" y="38" width="6" height="6" fill="black"/><rect x="8" y="48" width="6" height="6" fill="black"/><rect x="28" y="48" width="6" height="6" fill="black"/><rect x="48" y="48" width="6" height="6" fill="black"/><rect x="68" y="48" width="6" height="6" fill="black"/><rect x="88" y="48" width="6" height="6" fill="black"/><rect x="18" y="58" width="6" height="6" fill="black"/><rect x="28" y="58" width="6" height="6" fill="black"/><rect x="38" y="58" width="6" height="6" fill="black"/><rect x="48" y="58" width="6" height="6" fill="black"/><rect x="68" y="58" width="6" height="6" fill="black"/><rect x="88" y="58" width="6" height="6" fill="black"/><rect x="38" y="68" width="6" height="6" fill="black"/><rect x="58" y="68" width="6" height="6" fill="black"/><rect x="78" y="68" width="6" height="6" fill="black"/><rect x="48" y="78" width="6" height="6" fill="black"/><rect x="68" y="78" width="6" height="6" fill="black"/><rect x="78" y="78" width="6" height="6" fill="black"/><rect x="38" y="88" width="6" height="6" fill="black"/><rect x="58" y="88" width="6" height="6" fill="black"/></svg>';}
+            document.getElementById('displayQrLabel').innerHTML=data.qrLabel.replace(/@\w+/g,m=>'<strong>'+m+'</strong>');
+            document.getElementById('displayContacts').innerHTML=data.contacts.map(c=>'<a class="contact-item" href="'+(c.href||(c.label==='邮箱'?'mailto:'+c.value:'#'))+'" style="text-decoration:none;"><span class="contact-emoji">'+c.emoji+'</span><div><div class="label">'+c.label+'</div><div class="value">'+c.value+'</div></div></a>').join('');
+            setTimeout(()=>{document.querySelectorAll('.skill-bar-fill').forEach(el=>{el.style.width='0'});requestAnimationFrame(()=>{document.querySelectorAll('.skill-bar-fill').forEach(el=>{el.style.width=el.dataset.width+'%'})})},100);
+        }
+
+        // Career presets
+        function initCareerPresets(){let s=document.getElementById('careerPreset');CAREER_PRESETS.forEach(p=>{let o=document.createElement('option');o.value=p.title;o.textContent=p.label;s.appendChild(o)});}
+        function applyCareerPreset(){let v=document.getElementById('careerPreset').value;if(v)document.getElementById('editTitle').value=v;}
+
+        // Form
+        function populateForm(){
+            document.getElementById('editName').value=data.name;document.getElementById('editTitle').value=data.title;
+            document.getElementById('editSubtitle').value=data.subtitle;document.getElementById('editStatus').value=data.status;
+            document.getElementById('editAvatar').value=data.avatar||'';document.getElementById('editAbout1').value=data.about1;
+            document.getElementById('editAbout2').value=data.about2;document.getElementById('editQr').value=data.qrImage||'';
+            document.getElementById('editQrLabel').value=data.qrLabel;renderExpForm();renderSkillForm();renderContactForm();
+        }
+        function renderExpForm(){document.getElementById('editExperiences').innerHTML=data.experiences.map((e,i)=>'<div class="edit-array-item"><input type="text" class="exp-time" value="'+e.time+'" placeholder="时间" /><input type="text" class="exp-title" value="'+e.title+'" placeholder="职位 · 公司" /><input type="text" class="exp-desc" value="'+e.desc+'" placeholder="描述" /><button class="remove-btn" onclick="removeExperience('+i+')">✕ 删除</button></div>').join('');}
+        window.removeExperience=function(i){data.experiences.splice(i,1);renderExpForm()};
+        document.getElementById('addExperience').onclick=()=>{data.experiences.push({time:'',title:'',desc:''});renderExpForm()};
+
+        function renderSkillForm(){document.getElementById('editSkills').innerHTML=data.skills.map((g,gi)=>'<div style="margin-bottom:16px;"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><input type="text" class="skill-gname" data-gi="'+gi+'" value="'+g.group+'" style="flex:1;padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.04);color:var(--text);font-size:0.85rem;outline:none;" /><button class="remove-btn" onclick="removeSkillGroup('+gi+')" style="font-size:0.75rem;color:var(--accent);cursor:pointer;background:none;border:none;">✕ 删除</button></div>'+g.items.map((s,si)=>'<div class="edit-array-item" style="margin-left:16px;"><input type="text" class="skill-name" value="'+s.name+'" placeholder="技能名称" /><input type="number" class="skill-pct" value="'+s.pct+'" min="0" max="100" placeholder="%" style="width:80px;" /><button class="remove-btn" onclick="removeSkill('+gi+','+si+')">✕ 删除</button></div>').join('')+'<button class="add-btn" onclick="addSkillItem('+gi+')" style="margin-left:16px;margin-top:4px;">+ 添加技能</button></div>').join('');}
+        window.removeSkillGroup=function(gi){data.skills.splice(gi,1);renderSkillForm()};
+        window.removeSkill=function(gi,si){data.skills[gi].items.splice(si,1);renderSkillForm()};
+        window.addSkillItem=function(gi){data.skills[gi].items.push({name:'',pct:80});renderSkillForm()};
+        document.getElementById('addSkill').onclick=()=>{data.skills.push({group:'新技能组',items:[{name:'新技能',pct:80}]});renderSkillForm()};
+
+        function renderContactForm(){
+            let icons=[...ICON_SETS.contact,...ICON_SETS.social,...ICON_SETS.tech,...ICON_SETS.general,...ICON_SETS.work];
+            document.getElementById('editContacts').innerHTML=data.contacts.map((c,i)=>'<div class="edit-array-item"><div style="display:flex;align-items:center;gap:8px;"><div class="icon-picker-toggle" onclick="toggleIconPicker('+i+')"><span id="iconPrev'+i+'">'+c.emoji+'</span> <span style="font-size:0.7rem;color:var(--text-dim);">▼</span></div><div style="flex:1;display:flex;gap:6px;flex-wrap:wrap;"><input type="text" class="contact-label" value="'+c.label+'" placeholder="标签" style="flex:1;min-width:60px;" /><input type="text" class="contact-value" value="'+c.value+'" placeholder="内容" style="flex:2;min-width:100px;" /><input type="text" class="contact-href" value="'+(c.href||'')+'" placeholder="链接(可选)" style="flex:1;min-width:80px;" /></div><button class="remove-btn" onclick="removeContact('+i+')">✕</button></div><div class="icon-picker-grid" id="iconGrid'+i+'">'+icons.map(ico=>'<span class="'+(ico===c.emoji?'selected':'')+'" onclick="pickIcon('+i+',\''+ico+'\')">'+ico+'</span>').join('')+'</div></div>').join('');
+        }
+        window.toggleIconPicker=function(i){document.getElementById('iconGrid'+i).classList.toggle('open')};
+        window.pickIcon=function(i,ico){data.contacts[i].emoji=ico;renderContactForm()};
+        window.removeContact=function(i){data.contacts.splice(i,1);renderContactForm()};
+        document.getElementById('addContact').onclick=()=>{data.contacts.push({emoji:'📧',label:'新联系方式',value:'',href:''});renderContactForm()};
+
+        function collectForm(){
+            data.name=document.getElementById('editName').value.trim()||DEFAULT_DATA.name;
+            data.title=document.getElementById('editTitle').value.trim()||DEFAULT_DATA.title;
+            data.subtitle=document.getElementById('editSubtitle').value.trim()||DEFAULT_DATA.subtitle;
+            data.status=document.getElementById('editStatus').value.trim()||DEFAULT_DATA.status;
+            data.avatar=document.getElementById('editAvatar').value.trim();
+            data.about1=document.getElementById('editAbout1').value.trim()||DEFAULT_DATA.about1;
+            data.about2=document.getElementById('editAbout2').value.trim()||DEFAULT_DATA.about2;
+            data.qrImage=document.getElementById('editQr').value.trim();
+            data.qrLabel=document.getElementById('editQrLabel').value.trim()||DEFAULT_DATA.qrLabel;
+            data.experiences=Array.from(document.querySelectorAll('#editExperiences .edit-array-item')).map(el=>({time:el.querySelector('.exp-time').value,title:el.querySelector('.exp-title').value,desc:el.querySelector('.exp-desc').value}));
+            data.skills=Array.from(document.querySelectorAll('.skill-gname')).map(inp=>{let gi=parseInt(inp.dataset.gi);return{group:inp.value,items:Array.from(document.querySelectorAll('.edit-array-item[data-gi="'+gi+'"]')).map(el=>({name:el.querySelector('.skill-name').value,pct:parseInt(el.querySelector('.skill-pct').value)||80}))}});
+            data.contacts=Array.from(document.querySelectorAll('#editContacts .edit-array-item')).map(el=>({emoji:el.querySelector('.icon-picker-toggle span:first-child').textContent||'📧',label:el.querySelector('.contact-label').value,value:el.querySelector('.contact-value').value,href:el.querySelector('.contact-href').value}));
+            return data;
+        }
+
+        // Panel
+        function openPanel(){populateForm();document.getElementById('editOverlay').classList.add('open');document.getElementById('editPanel').classList.add('open');document.getElementById('editToggle').classList.add('active');}
+        function closePanel(){document.getElementById('editOverlay').classList.remove('open');document.getElementById('editPanel').classList.remove('open');document.getElementById('editToggle').classList.remove('active');}
+        document.getElementById('editOverlay').onclick=closePanel;document.getElementById('editClose').onclick=closePanel;
+
+        // Login
+        let loginState=JSON.parse(localStorage.getItem('loginState')||'null');
+        function isLoggedIn(){return loginState&&loginState.loggedIn}
+        function updateLoginUI(){
+            let btn=document.getElementById('editToggle'),badge=document.getElementById('loginUser');
+            if(isLoggedIn()){btn.classList.remove('logged-out');badge.style.display='flex';document.getElementById('loginUserName').textContent=loginState.name||'用户'}
+            else{btn.classList.add('logged-out');badge.style.display='none'}
+        }
+        document.getElementById('editToggle').onclick=function(){if(!isLoggedIn()){document.getElementById('loginOverlay').classList.add('open');return}if(document.getElementById('editPanel').classList.contains('open'))closePanel();else openPanel()};
+        document.querySelectorAll('.login-tab').forEach(t=>{t.onclick=function(){document.querySelectorAll('.login-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.login-panel').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById('panel'+t.dataset.tab.charAt(0).toUpperCase()+t.dataset.tab.slice(1)).classList.add('active');document.getElementById('loginError').style.display='none'}});
+        window.simulateLogin=function(m){let n=m==='wechat'?'微信用户':'QQ用户';loginState={loggedIn:true,method:m,name:n,time:Date.now()};localStorage.setItem('loginState',JSON.stringify(loginState));closeLogin();updateLoginUI();showToast('✅ '+n+' 登录成功')};
+        window.sendCode=function(){let p=document.getElementById('phoneInput');if(p.value.length<11){showToast('请输入完整手机号');return}let btn=document.getElementById('sendCodeBtn'),c=60;btn.disabled=true;btn.textContent=c+'s';let t=setInterval(()=>{c--;if(c<=0){clearInterval(t);btn.disabled=false;btn.textContent='发送验证码'}else btn.textContent=c+'s'},1000);showToast('📱 验证码已发送（演示：123456）')};
+        window.phoneLogin=function(){let c=document.getElementById('codeInput').value.trim();if(c==='123456'){let p=document.getElementById('phoneInput').value;loginState={loggedIn:true,method:'phone',name:p.replace(/(\d{3})\d{4}(\d{4})/,'$1****$2'),time:Date.now()};localStorage.setItem('loginState',JSON.stringify(loginState));closeLogin();updateLoginUI();showToast('✅ 手机号登录成功')}else document.getElementById('loginError').style.display='block'};
+        window.closeLogin=function(){document.getElementById('loginOverlay').classList.remove('open');document.getElementById('loginError').style.display='none'};
+        document.getElementById('logoutBtn').onclick=function(){loginState=null;localStorage.removeItem('loginState');updateLoginUI();if(document.getElementById('editPanel').classList.contains('open'))closePanel();showToast('已退出登录')};
+
+        function showToast(m){let t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._timer);t._timer=setTimeout(()=>{t.style.display='none'},2500);}
+        document.getElementById('btnSave').onclick=function(){collectForm();saveData(data);renderPage();showToast('✅ 已保存');closePanel()};
+        document.getElementById('btnReset').onclick=function(){if(confirm('确定恢复默认设置吗？')){data=JSON.parse(JSON.stringify(DEFAULT_DATA));saveData(data);renderPage();populateForm();showToast('已恢复默认设置')}};
+
+        // Particles
+        (function(){let c=document.getElementById('particles-canvas'),ctx=c.getContext('2d'),w,h,pts=[];function r(){w=c.width=innerWidth;h=c.height=innerHeight}onresize=r;r();class P{constructor(){this.reset()}reset(){this.x=Math.random()*w;this.y=Math.random()*h;this.s=Math.random()*2+1;this.sx=(Math.random()-.5)*.4;this.sy=(Math.random()-.5)*.4;this.o=Math.random()*.5+.2}update(){this.x+=this.sx;this.y+=this.sy;if(this.x<0||this.x>w||this.y<0||this.y>h)this.reset()}draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.s,0,Math.PI*2);ctx.fillStyle=`rgba(0,212,255,${this.o})`;ctx.fill()}}for(let i=0;i<Math.min(80,~~((w*h)/15000));i++)pts.push(new P);let mx=0,my=0;addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});!function anim(){ctx.clearRect(0,0,w,h);pts.forEach(p=>{p.update();p.draw()});for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){let dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<150){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(0,212,255,${(1-d/150)*.12})`;ctx.lineWidth=.5;ctx.stroke()}}pts.forEach(p=>{let dx=p.x-mx,dy=p.y-my,d=Math.sqrt(dx*dx+dy*dy);if(d<180){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(mx,my);ctx.strokeStyle=`rgba(123,47,247,${(1-d/180)*.2})`;ctx.lineWidth=.8;ctx.stroke()}});requestAnimationFrame(anim)}()})();
+
+        // Scroll animation
+        document.querySelectorAll('.fade-in').forEach(el=>new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting&&e.target.classList.add('visible'))},{threshold:.15}).observe(el));
+
+        // Init
+        initCareerPresets();updateLoginUI();renderPage();
+    </script>
+</body>
+</html>
